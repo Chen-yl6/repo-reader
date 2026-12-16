@@ -1,0 +1,23 @@
+[project]
+name = "repo-reader"
+version = "0.1.0"
+description = "Local code navigation and evidence-based DeepSeek Q&A for GitHub repositories"
+requires-python = ">=3.12"
+dependencies = [
+    "flask>=3.1.3",
+    "httpx>=0.29.0",
+    "python-dotenv>=1.2.4",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
