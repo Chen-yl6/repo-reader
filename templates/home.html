@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RepoReader · 源码阅读</title><link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}">
+</head><body>
+{% macro fields() %}
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="uid" value="{{ uid }}">
+{% endmacro %}
+<header><nav><a href="/" class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#116851"/><path d="M8 9h5l3 2 3-2h5v14h-5l-3 2-3-2H8zM16 11v14" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>RepoReader</a><span class="status">本机工作区</span></nav></header>
+<main>
+{% if not idx %}
+<section class="intro"><small>REPOSITORY READER</small><h1>从哪里开始读代码？</h1>
+<p>导入一个项目，查看入口、模块关系和带行号的源码。</p></section>
+{% endif %}
+<section class="panel">
+<form method="post">{{ fields() }}
+<label for="source">GitHub 仓库或本地目录</label>
+<div class="row"><input id="source" required name="source" value="{{ source }}" placeholder="https://github.com/owner/repo  或  D:\work\demo">
+<button name="action" value="open">导入项目</button>
+{% if idx %}<button class="outline" name="action" value="refresh">重新扫描</button>{% endif %}</div>
+</form>
+{% if not idx %}
+<div class="examples">试读公开项目
+{% for repo in ['pallets/markupsafe','pallets/itsdangerous'] %}
+<form method="post">{{ fields() }}<input type="hidden" name="source" value="https://github.com/{{ repo }}"><button name="action" value="open" class="text">{{ repo }}</button></form>
+{% endfor %}</div>
+{% endif %}
+{% if recent %}<div class="examples">最近导入 {% for key,label in recent %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button name="uid" value="{{ key }}" class="text">{{ label }}</button></form>{% endfor %}</div>{% endif %}
+</section>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if idx %}
+<section class="heading"><div><small>WORKSPACE / {{ idx.modules|length }} 个文件</small>
+<h1>{{ idx.snapshot.name }}</h1></div><a class="button" href="/report/{{ uid }}">↓ 下载 Markdown</a></section>
+<div class="layout">
+<aside><section class="panel"><h2>技术栈</h2>
+{% for lang,n in idx.languages.most_common() %}<div class="pair"><b>{{ lang }}</b><span>{{ n }}</span></div>{% endfor %}
+<p>{{ idx.frameworks|join(' · ') or '未识别常见框架' }}</p>
+{% if idx.snapshot.limited %}<strong>已触及扫描上限</strong>{% endif %}
+{% if idx.warnings %}<p>{{ idx.warnings|length }} 个文件仅部分解析，详见报告。</p>{% endif %}
+<hr><h2>核心文件</h2>
+<form method="post">{{ fields() }}
+{% for m in idx.core[:8] %}<button class="file" name="q" value="{{ m.path }}">{{ m.path }}</button>{% endfor %}
+<details><summary>全部文件</summary>{% for path in idx.modules %}<button class="file" name="q" value="{{ path }}">{{ path }}</button>{% endfor %}</details></form>
+</section></aside>
+<article><section class="panel"><form method="post">{{ fields() }}
+<label for="q">搜索源码或提问</label>
+<div class="row"><input id="q" name="q" required maxlength="500" placeholder="项目入口在哪里？或输入类名、函数名" value="{{ q }}"><button name="action" value="search">本地定位</button></div>
+</form>
+{% if reply %}<h3>{{ 'DeepSeek 回答 · 请核对依据' if online else '定位结果' }}</h3><div class="answer">{{ reply }}</div>{% endif %}
+{% if hits %}
+{% if not online or error %}
+<details><summary>检查将发送给 DeepSeek 的 {{ preview|length }} 个片段</summary>
+{% for item in preview %}<b>{{ item.path }}</b><pre>{{ item.lines }}</pre>{% endfor %}</details>
+<form method="post">{{ fields() }}<input type="hidden" name="q" value="{{ q }}"><button class="outline" name="action" value="deepseek">发送问题与上述片段给 DeepSeek</button></form>
+{% endif %}
+<h3>源码依据</h3>
+{% for hit in hits %}<details {% if loop.first %}open{% endif %}><summary>{{ hit.ref }}</summary><pre>{{ hit.excerpt }}</pre></details>{% endfor %}
+{% endif %}
+</section>
+<details class="panel" {% if not q %}open{% endif %}><summary>中文阅读报告</summary>
+{% for line in report.splitlines() %}
+{% if line.startswith('## ') %}<h3>{{ line[3:] }}</h3>{% elif line and not line.startswith('# ') %}<div class="line">{{ line|replace('`','') }}</div>{% endif %}
+{% endfor %}</details>
+</article></div>
+{% else %}
+<div class="steps"><div><small>01 / 结构</small><h3>先找入口</h3>从依赖、导入和函数调用理解项目。</div><div><small>02 / 源码</small><h3>对照行号</h3>本地检索，按需选择 DeepSeek 解读。</div><div><small>03 / 笔记</small><h3>带走阅读报告</h3>导出中文 Markdown，保留源码位置。</div></div>
+{% endif %}
+<footer>只读分析 · 索引仅驻留内存 · 仅主动发送问题时调用模型</footer></main></body></html>
