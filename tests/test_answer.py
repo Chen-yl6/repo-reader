@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from reader import answer
+from reader.config import Settings
 from reader.index import Hit, Index
 from reader.report import guide
 from reader.source import Snapshot
@@ -12,7 +13,7 @@ from reader.source import Snapshot
 @pytest.fixture
 def hits(monkeypatch):
     monkeypatch.setattr(answer, "_last", -100)
-    monkeypatch.setattr(answer, "options", lambda: ("dummy", "model", 5, 500))
+    monkeypatch.setattr(answer, "options", lambda: Settings("dummy"))
     monkeypatch.setattr(answer.time, "sleep", lambda t: None)
     return [Hit("a.py", 2, "password=hidden\n" + "x\n" * 1400, 1)] * 12
 
@@ -59,6 +60,6 @@ def test_local(monkeypatch, hits):
     )
     assert "run" in answer.local_answer(idx, "启动", idx.search("启动"))
     assert "app.py:1" in guide(idx)
-    monkeypatch.setattr(answer, "options", lambda: ("", "x", 1, 1))
+    monkeypatch.setattr(answer, "options", lambda: Settings(""))
     with pytest.raises(ValueError, match="配置"):
         answer.ask("question", hits)
