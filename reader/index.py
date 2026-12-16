@@ -55,6 +55,7 @@ class Module:
     flow: list[str] = field(default_factory=list)
     entry: int = 0
     description: str = ""
+    calls: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -80,6 +81,18 @@ def analyze(mod):
         elif isinstance(node, ast.ImportFrom):
             mod.imports.append("." * node.level + (node.module or node.names[0].name))
     for node in tree.body:
+        if (
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and not node.name.startswith("_")
+            and len(mod.calls) < 4
+        ):
+            names = []
+            for call in ast.walk(node):
+                if isinstance(call, ast.Call) and isinstance(call.func, (ast.Name, ast.Attribute)):
+                    name = call.func.id if isinstance(call.func, ast.Name) else call.func.attr
+                    names.append(f"{name} (L{call.lineno})")
+            if names:
+                mod.calls.append(f"{node.name} (L{node.lineno}) → " + ", ".join(names[:5]))
         if (
             isinstance(node, ast.If)
             and "__name__" in ast.unparse(node.test)
@@ -235,7 +248,7 @@ class Index:
             if score:
                 excerpt = "\n".join(
                     f"{i + 1} | {mod.lines[i][:250]}"
-                    for i in range(max(0, line - 3), min(len(mod.lines), line + 10))
+                    for i in range(max(0, line - 3), min(len(mod.lines), line + 22))
                 )
                 hits.append(Hit(path, line, excerpt, score - (12 if auxiliary(path) else 0)))
         return sorted(hits, key=lambda h: -h.score)[:limit]

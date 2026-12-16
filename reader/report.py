@@ -2,6 +2,7 @@
 
 import re
 from collections import Counter
+from itertools import islice
 from pathlib import PurePosixPath
 
 from .index import auxiliary
@@ -9,6 +10,27 @@ from .index import auxiliary
 
 def quote(s):
     return chr(96) + re.sub(r"[\r\n\x60]", " ", str(s)) + chr(96)
+
+
+def connections(modules):
+    """Only resolve imports to files present in the snapshot."""
+    paths = {m.path for m in modules if m.path.endswith(".py")}
+    for m in modules:
+        package = PurePosixPath(m.path).parent
+        for name in dict.fromkeys(m.imports):
+            relative = len(name) - len(name.lstrip("."))
+            suffix = name[relative:].replace(".", "/")
+            if relative:
+                if relative > len(package.parts):
+                    continue
+                roots = [PurePosixPath(*package.parts[: len(package.parts) - relative + 1])]
+            else:
+                roots = [PurePosixPath("."), PurePosixPath("src")]
+            targets = {
+                str(root / (suffix + ext)) for root in roots for ext in (".py", "/__init__.py")
+            } & paths
+            if len(targets) == 1 and m.path not in targets:
+                yield m.path, targets.pop()
 
 
 def guide(index):
@@ -38,16 +60,16 @@ def guide(index):
     )
     for name, count in counts.most_common(24):
         lines.append(f"- {quote(name)} · {count} 个文件")
+    edges = list(islice(connections(modules), 12))
+    if edges:
+        lines.append("## 模块关系")
+        lines.extend(f"- {quote(a)} 导入 {quote(b)}" for a, b in edges)
+    stems = {PurePosixPath(a.path).stem for a in modules}
     lines.append("## 核心模块与接口")
     for m in modules[:12]:
         symbols = "、".join(f"{k} (L{v})" for k, v in list(m.symbols.items())[:6])
         local = list(
-            dict.fromkeys(
-                v
-                for v in m.imports
-                if v.startswith(".")
-                or v.split(".")[0] in {PurePosixPath(a.path).stem for a in modules}
-            )
+            dict.fromkeys(v for v in m.imports if v.startswith(".") or v.split(".")[0] in stems)
         )
         details = []
         if m.description:
@@ -75,6 +97,11 @@ def guide(index):
                 lines.append(
                     f"- {quote(m.path)} 导入 " + quote(", ".join(dict.fromkeys(m.imports))[:200])
                 )
+    for m in modules[:4]:
+        if m.calls:
+            lines.append(
+                f"- {quote(m.path)} 中的函数与调用点 " + " · ".join(map(quote, m.calls[:2]))
+            )
     lines.extend(["## 安装、启动与使用", "以下内容来自仓库，未经执行，请先审查。"])
     lines.extend("- " + quote(cmd) for cmd in index.commands[:12])
     if not index.commands:

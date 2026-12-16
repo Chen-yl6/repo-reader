@@ -12,6 +12,9 @@ Python 2 个文件
 ## 目录结构
 
 - `根目录文件` · 3 个文件
+## 模块关系
+
+- `main.py` 导入 `greeting.py`
 ## 核心模块与接口
 
 - `main.py` · 说明 `命令行问候示例。` · 定义 `main (L6)` · 引用 `greeting`
@@ -19,6 +22,7 @@ Python 2 个文件
 ## 核心源码与执行流程
 
 - 入口候选 `main.py:10`，相关调用按源码位置列出 `print (L7)、greeting (L7)、main (L11)`
+- `main.py` 中的函数与调用点 `main (L6) → print (L7), greeting (L7)`
 ## 安装、启动与使用
 
 以下内容来自仓库，未经执行，请先审查。
