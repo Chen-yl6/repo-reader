@@ -6,16 +6,21 @@
 {% macro fields() %}
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="uid" value="{{ uid }}">
 {% endmacro %}
+{% macro inline_code(text) -%}
+  {%- for piece in text.split('`') -%}
+    {%- if loop.index is even -%}<code>{{ piece }}</code>{%- else -%}{{ piece }}{%- endif -%}
+  {%- endfor -%}
+{%- endmacro %}
 <header><nav><a href="/" class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#116851"/><path d="M8 9h5l3 2 3-2h5v14h-5l-3 2-3-2H8zM16 11v14" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>RepoReader</a><span class="status">本机工作区</span></nav></header>
 <main>
 {% if not idx %}
-<section class="intro"><small>REPOSITORY READER</small><h1>从哪里开始读代码？</h1>
+<section class="intro"><h1>从哪里开始读代码？</h1>
 <p>导入一个项目，查看入口、模块关系和带行号的源码。</p></section>
 {% endif %}
 <section class="panel">
 <form method="post">{{ fields() }}
 <label for="source">GitHub 仓库或本地目录</label>
-<div class="row"><input id="source" required name="source" value="{{ source }}" placeholder="https://github.com/owner/repo  或  D:\work\demo">
+<div class="row"><input id="source" required name="source" value="{{ source }}" placeholder="https://github.com/owner/repo  或  examples/hello">
 <button name="action" value="open">导入项目</button>
 {% if idx %}<button class="outline" name="action" value="refresh">重新扫描</button>{% endif %}</div>
 </form>
@@ -29,7 +34,7 @@
 </section>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if idx %}
-<section class="heading"><div><small>WORKSPACE / {{ idx.modules|length }} 个文件</small>
+<section class="heading"><div><small>项目概览 · {{ idx.modules|length }} 个文件</small>
 <h1>{{ idx.snapshot.name }}</h1></div><a class="button" href="/report/{{ uid }}">↓ 下载 Markdown</a></section>
 <div class="layout">
 <aside><section class="panel"><h2>技术栈</h2>
@@ -40,13 +45,19 @@
 <hr><h2>核心文件</h2>
 <form method="post">{{ fields() }}
 {% for m in idx.core[:8] %}<button class="file" name="q" value="{{ m.path }}">{{ m.path }}</button>{% endfor %}
-<details><summary>全部文件</summary>{% for path in idx.modules %}<button class="file" name="q" value="{{ path }}">{{ path }}</button>{% endfor %}</details></form>
+<details class="tree"><summary>项目目录 · {{ idx.modules|length }}</summary>
+{% for path in idx.modules %}
+  {% set parent, _, filename = path.rpartition('/') %}
+  {% if loop.changed(parent) %}<div class="folder">{{ parent or '.' }}/</div>{% endif %}
+  <button class="file" name="q" value="{{ path }}" title="{{ path }}">{{ filename }}</button>
+{% endfor %}
+</details></form>
 </section></aside>
 <article><section class="panel"><form method="post">{{ fields() }}
 <label for="q">搜索源码或提问</label>
 <div class="row"><input id="q" name="q" required maxlength="500" placeholder="项目入口在哪里？或输入类名、函数名" value="{{ q }}"><button name="action" value="search">本地定位</button></div>
 </form>
-{% if reply %}<h3>{{ 'DeepSeek 回答 · 请核对依据' if online else '定位结果' }}</h3><div class="answer">{{ reply }}</div>{% endif %}
+{% if reply %}<h3>{{ 'DeepSeek 回答 · 请核对依据' if online else '定位结果' }}</h3><div class="answer">{{ inline_code(reply) }}</div>{% endif %}
 {% if hits %}
 {% if not online or error %}
 <details><summary>检查将发送给 DeepSeek 的 {{ preview|length }} 个片段</summary>
@@ -57,9 +68,9 @@
 {% for hit in hits %}<details {% if loop.first %}open{% endif %}><summary>{{ hit.ref }}</summary><pre>{{ hit.excerpt }}</pre></details>{% endfor %}
 {% endif %}
 </section>
-<details class="panel" {% if not q %}open{% endif %}><summary>中文阅读报告</summary>
+<details class="panel guide" {% if not q %}open{% endif %}><summary>项目阅读报告</summary>
 {% for line in report.splitlines() %}
-{% if line.startswith('## ') %}<h3>{{ line[3:] }}</h3>{% elif line and not line.startswith('# ') %}<div class="line">{{ line|replace('`','') }}</div>{% endif %}
+{% if line.startswith('## ') %}<h3>{{ line[3:] }}</h3>{% elif line and not line.startswith('# ') %}<div class="line">{% if line.startswith('README 摘要原文') %}{{ line|replace('`','') }}{% else %}{{ inline_code(line) }}{% endif %}</div>{% endif %}
 {% endfor %}</details>
 </article></div>
 {% else %}

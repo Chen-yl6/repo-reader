@@ -15,16 +15,25 @@ def test_workspace(tmp_path, monkeypatch):
 
     path = tmp_path / "app.py"
     path.write_text("def run():\n    print('<script>')\n")
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "lib" / "utils.py").write_text("pass")
+    (tmp_path / "z.py").write_text("pass")
     data = {"source": str(tmp_path), "action": "open"}
-    assert "app.py" in post(**data)
+    page = post(**data)
+    assert "app.py" in page and "项目目录" in page
+    assert page.count('class="folder">./') == 1
+    assert 'class="folder">lib/' in page
     uid = next(reversed(app.projects))
+    sidebar = post(uid=uid, q="app.py")
+    assert "app.py:1" in sidebar and "1 | def run()" in sidebar
     path.write_text("def new_func(): pass")
     post(**data)
     assert uid == next(reversed(app.projects))
     answer = post(uid=uid, q="run", action="search")
     assert "app.py:1" in answer and "<script>" not in answer
-    monkeypatch.setattr(app, "ask", lambda q, h: "mock " + h[0].ref)
-    assert "mock app.py:1" in post(uid=uid, q="run", action="deepseek")
+    monkeypatch.setattr(app, "ask", lambda q, h: f"mock `{h[0].ref}` <script>")
+    rendered = post(uid=uid, q="run", action="deepseek")
+    assert "mock <code>app.py:1</code> &lt;script&gt;" in rendered
     res = client.get("/report/" + uid)
     assert res.mimetype == "text/markdown" and "阅读建议" in res.get_data(as_text=True)
     assert "new_func" in post(source=str(tmp_path), action="refresh")

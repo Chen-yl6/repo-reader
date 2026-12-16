@@ -52,8 +52,9 @@ def home():
     if request.method == "POST" and request.form.get("csrf") != TOKEN:
         abort(403)
     uid = request.form.get("uid", "")
-    action = request.form.get("action", "")
     query = request.form.get("q", "").strip()
+    # Sidebar file buttons submit only the selected path as q.
+    action = request.form.get("action", "search" if query else "")
     with lock:
         source, index = projects.get(uid, ("", None))
     hits = []

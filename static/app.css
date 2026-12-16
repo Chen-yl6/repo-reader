@@ -36,6 +36,14 @@ details:not(.panel){margin:16px 0}
 pre{overflow:auto;background:#142c2a;color:#e2f5ea;border-radius:10px;font:13px/1.7 Consolas,monospace;padding:16px}
 .answer{white-space:pre-wrap;background:#f0f7f3;padding:16px;border-radius:10px}
 .line{margin:7px 0;color:#344f49}
+code{background:#e7f1ed;color:#155947;border-radius:4px;padding:1px 4px;font: .93em/1.6 Consolas,"Microsoft YaHei",monospace}
+.answer code{background:#daebe4}
+.guide>summary{font-size:18px}
+.guide h3{border-left:3px solid #369479;padding-left:10px}
+.folder{color:var(--sub);margin-top:12px;font:600 13px/1.6 Consolas,monospace}
+.tree .file{margin:4px 0;padding-left:14px;border-left:1px solid var(--border)}
+.tree[open]{max-height:60vh;overflow:auto}
+.file:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 [role=alert]{border-left:3px solid #b74f2e;padding:14px;background:#fff1e9;color:#833015}
 footer{text-align:center;margin:36px 0}
-@media(max-width:740px){.layout,.steps{grid-template-columns:minmax(0,1fr)}aside{order:2}.row{flex-wrap:wrap}.row input{flex-basis:100%}.panel{padding:16px}.intro{padding-top:16px}.steps{gap:18px}.heading h1{font-size:23px}.brand{font-size:18px}}
+@media(max-width:840px){.layout,.steps{grid-template-columns:minmax(0,1fr)}aside{order:2}.row{flex-wrap:wrap}.row input{flex-basis:100%}.panel{padding:16px}.intro{padding-top:16px}.steps{gap:18px}.heading h1{font-size:23px}.brand{font-size:18px}}
