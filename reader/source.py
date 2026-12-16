@@ -67,7 +67,10 @@ class Snapshot:
 
 
 def redact(text):
-    return "\n".join("# [内容已过滤]" if RISK.search(line) else line for line in text.split("\n"))
+    return "\n".join(
+        "# [内容已过滤]" if len(line) > 3000 or RISK.search(line) else line
+        for line in text.split("\n")
+    )
 
 
 def allowed(path):
