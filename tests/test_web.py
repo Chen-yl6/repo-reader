@@ -34,6 +34,12 @@ def test_workspace(tmp_path, monkeypatch):
     monkeypatch.setattr(app, "ask", lambda q, h: f"mock `{h[0].ref}` <script>")
     rendered = post(uid=uid, q="run", action="deepseek")
     assert "mock <code>app.py:1</code> &lt;script&gt;" in rendered
+    assert "引用检查" not in rendered
+    monkeypatch.setattr(app, "ask", lambda q, h: "`app.py:3` 与 `<bad>.py:1`")
+    page = post(uid=uid, q="run", action="deepseek")
+    assert "引用检查" in page and "文件共 2 行" in page
+    assert "&lt;bad&gt;.py:1" in page and "<bad>" not in page
+    assert "引用检查" not in answer
     res = client.get("/report/" + uid)
     assert res.mimetype == "text/markdown" and "阅读建议" in res.get_data(as_text=True)
     assert "new_func" in post(source=str(tmp_path), action="refresh")

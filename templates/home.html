@@ -58,6 +58,11 @@
 <div class="row"><input id="q" name="q" required maxlength="500" placeholder="项目入口在哪里？或输入类名、函数名" value="{{ q }}"><button name="action" value="search">本地定位</button></div>
 </form>
 {% if reply %}<h3>{{ 'DeepSeek 回答 · 请核对依据' if online else '定位结果' }}</h3><div class="answer">{{ inline_code(reply) }}</div>{% endif %}
+{% if warnings %}
+<div role="alert"><strong>引用检查</strong>
+{% for warning in warnings %}<div>{{ warning }}</div>{% endfor %}
+</div>
+{% endif %}
 {% if hits %}
 {% if not online or error %}
 <details><summary>检查将发送给 DeepSeek 的 {{ preview|length }} 个片段</summary>

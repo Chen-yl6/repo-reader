@@ -6,7 +6,7 @@ from threading import Lock
 
 from flask import Flask, Response, abort, render_template, request
 
-from reader.answer import ask, evidence, local_answer
+from reader.answer import ask, citation_warnings, evidence, local_answer
 from reader.index import Index
 from reader.report import guide
 from reader.source import load
@@ -91,6 +91,7 @@ def home():
         hits=hits,
         preview=evidence(hits),
         reply=reply,
+        warnings=citation_warnings(index, reply) if action == "deepseek" and reply else [],
         error=error,
         report=guide(index) if index else "",
         online=action == "deepseek",
